@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafío Académico - Javier Martínez</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --light: #f4f7f6;
+            --text-muted: #7f8c8d;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;
+        }
+
+        #quiz-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 550px;
+            text-align: center;
+        }
+
+        .category-badge {
+            background: var(--secondary);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        h2 { color: var(--primary); margin: 20px 0; font-size: 1.3rem; line-height: 1.4; }
+
+        .btn-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 20px; }
+
+        .btn {
+            padding: 14px;
+            border: 2px solid #ecf0f1;
+            background: #fff;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            color: var(--primary);
+        }
+
+        .btn:hover:not([disabled]) { border-color: var(--secondary); background: #f0f7ff; }
+        .correct { background: var(--success) !important; color: white; border-color: var(--success); }
+        .wrong { background: var(--danger) !important; color: white; border-color: var(--danger); }
+
+        #next-btn {
+            margin-top: 25px;
+            padding: 12px 40px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: none;
+            font-size: 1rem;
+            width: 100%;
+        }
+
+        .credits {
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        #score-display { font-size: 1.5rem; color: var(--primary); margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="quiz-content">
+        <span id="category" class="category-badge">Materia</span>
+        <h2 id="question">Cargando pregunta...</h2>
+        <div id="answer-buttons" class="btn-grid"></div>
+        <button id="next-btn">Siguiente Pregunta</button>
+    </div>
+    
+    <div class="credits">
+        Elaborado por Javier Martinez 3er Año C
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            category: "Física",
+            question: "¿Cuál es la unidad de medida de la Fuerza en el Sistema Internacional?",
+            answers: [
+                { text: "Julio (J)", correct: false },
+                { text: "Newton (N)", correct: true },
+                { text: "Pascal (Pa)", correct: false },
+                { text: "Watt (W)", correct: false }
+            ]
+        },
+        {
+            category: "Química",
+            question: "¿Qué tipo de enlace se forma cuando dos átomos comparten electrones?",
+            answers: [
+                { text: "Enlace Iónico", correct: false },
+                { text: "Enlace Metálico", correct: false },
+                { text: "Enlace Covalente", correct: true },
+                { text: "Puente de Hidrógeno", correct: false }
+            ]
+        },
+        {
+            category: "Biología",
+            question: "¿Cuál es la principal función de los glóbulos rojos (eritrocitos) en la sangre?",
+            answers: [
+                { text: "Defensa inmunológica", correct: false },
+                { text: "Coagulación", correct: false },
+                { text: "Transporte de oxígeno", correct: true },
+                { text: "Síntesis de proteínas", correct: false }
+            ]
+        },
+        {
+            category: "Geografía",
+            question: "¿Cómo se llama el supercontinente que existió al final de la era Paleozoica?",
+            answers: [
+                { text: "Laurasia", correct: false },
+                { text: "Gondwana", correct: false },
+                { text: "Pangea", correct: true },
+                { text: "Rodinia", correct: false }
+            ]
+        },
+        {
+            category: "Historia",
+            question: "¿En qué año comenzó la Primera Guerra Mundial?",
+            answers: [
+                { text: "1914", correct: true },
+                { text: "1939", correct: false },
+                { text: "1918", correct: false },
+                { text: "1898", correct: false }
+            ]
+        }
+    ];
+
+    const questionElement = document.getElementById('question');
+    const categoryElement = document.getElementById('category');
+    const answerButtonsElement = document.getElementById('answer-buttons');
+    const nextButton = document.getElementById('next-btn');
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    function startQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        showQuestion();
+    }
+
+    function showQuestion() {
+        resetState();
+        let q = questions[currentQuestionIndex];
+        categoryElement.innerText = q.category;
+        questionElement.innerText = q.question;
+
+        q.answers.forEach(answer => {
+            const button = document.createElement('button');
+            button.innerText = answer.text;
+            button.classList.add('btn');
+            if (answer.correct) button.dataset.correct = "true";
+            button.addEventListener('click', selectAnswer);
+            answerButtonsElement.appendChild(button);
+        });
+    }
+
+    function resetState() {
+        nextButton.style.display = 'none';
+        while (answerButtonsElement.firstChild) {
+            answerButtonsElement.removeChild(answerButtonsElement.firstChild);
+        }
+    }
+
+    function selectAnswer(e) {
+        const selectedBtn = e.target;
+        const isCorrect = selectedBtn.dataset.correct === "true";
+        if (isCorrect) {
+            selectedBtn.classList.add('correct');
+            score++;
+        } else {
+            selectedBtn.classList.add('wrong');
+        }
+        Array.from(answerButtonsElement.children).forEach(button => {
+            if (button.dataset.correct === "true") button.classList.add('correct');
+            button.disabled = true;
+        });
+        nextButton.style.display = 'block';
+    }
+
+    nextButton.addEventListener('click', () => {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            showQuestion();
+        } else {
+            showScore();
+        }
+    });
+
+    function showScore() {
+        resetState();
+        categoryElement.style.display = "none";
+        questionElement.innerHTML = `<div id="score-display">¡Quiz Completado!</div>Tu puntuación: ${score} de ${questions.length}`;
+        nextButton.innerText = "Reiniciar";
+        nextButton.style.display = "block";
+        nextButton.onclick = () => location.reload();
+    }
+
+    startQuiz();
+</script>
+
+</body>
+</html>
+
